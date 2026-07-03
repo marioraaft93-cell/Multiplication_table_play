@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>جدول الضرب</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: linear-gradient(135deg, #1e1b4b, #312e81, #4c1d95);
+    background-size: 400% 400%;
+    animation: bgShift 12s ease infinite;
+    color: #fff;
+  }
+  @keyframes bgShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  .card {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 30px 25px;
+    width: 90%;
+    max-width: 420px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    animation: floatIn 0.7s ease;
+  }
+  @keyframes floatIn {
+    from { opacity: 0; transform: translateY(30px) scale(0.95); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  h1 {
+    text-align: center;
+    font-size: 1.5rem;
+    margin: 0 0 20px;
+    background: linear-gradient(90deg, #a78bfa, #f472b6, #facc15);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .input-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+  input[type="number"] {
+    flex: 1;
+    padding: 12px 15px;
+    border-radius: 12px;
+    border: none;
+    font-size: 1.1rem;
+    text-align: center;
+    outline: none;
+    background: rgba(255,255,255,0.9);
+    color: #1e1b4b;
+    transition: transform 0.15s ease;
+  }
+  input[type="number"]:focus { transform: scale(1.03); }
+  button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    background: linear-gradient(90deg, #7c3aed, #db2777);
+    color: white;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(219,39,119,0.5); }
+  button:active { transform: translateY(0) scale(0.97); }
+  #error {
+    color: #fca5a5;
+    text-align: center;
+    min-height: 20px;
+    font-size: 0.9rem;
+    margin-bottom: 5px;
+  }
+  #tableTitle {
+    text-align: center;
+    font-size: 1.2rem;
+    margin: 10px 0;
+    color: #facc15;
+    min-height: 24px;
+  }
+  #results {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.06);
+    padding: 10px 15px;
+    border-radius: 10px;
+    opacity: 0;
+    transform: translateX(30px);
+    animation: slideIn 0.4s ease forwards;
+    font-size: 1.05rem;
+  }
+  @keyframes slideIn {
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .row .eq { color: #34d399; font-weight: bold; }
+  .toolbar {
+    display: flex;
+    justify-content: center;
+    margin-top: 15px;
+    gap: 10px;
+  }
+  .toggle-btn {
+    background: rgba(255,255,255,0.1);
+    font-size: 0.85rem;
+    padding: 8px 14px;
+  }
+  .toggle-btn.off { opacity: 0.5; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>✨ مرحبًا بك في جدول الضرب ✨</h1>
+
+  <div class="input-row">
+    <input type="number" id="numberInput" placeholder="اكتب رقم هنا">
+    <button id="goBtn">احسب</button>
+  </div>
+
+  <div id="error"></div>
+  <div id="tableTitle"></div>
+  <div id="results"></div>
+
+  <div class="toolbar">
+    <button class="toggle-btn" id="soundToggle">🔊 الصوت شغال</button>
+  </div>
+</div>
+
+<script>
+  const numberInput = document.getElementById('numberInput');
+  const goBtn = document.getElementById('goBtn');
+  const errorDiv = document.getElementById('error');
+  const tableTitle = document.getElementById('tableTitle');
+  const results = document.getElementById('results');
+  const soundToggle = document.getElementById('soundToggle');
+
+  let soundOn = true;
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? '🔊 الصوت شغال' : '🔇 الصوت مقفول';
+    soundToggle.classList.toggle('off', !soundOn);
+  });
+
+  // إنشاء أصوات بسيطة باستخدام Web Audio API (من غير أي ملفات خارجية)
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function playTone(freq, duration, type = 'sine', vol = 0.15) {
+    if (!soundOn) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.value = vol;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function playClickSound() {
+    playTone(600, 0.08, 'triangle', 0.12);
+  }
+
+  function playRowSound(i) {
+    // نغمة تتصاعد شوي مع كل سطر عشان تحس بحركة موسيقية
+    playTone(300 + i * 25, 0.12, 'sine', 0.08);
+  }
+
+  function playErrorSound() {
+    playTone(150, 0.25, 'sawtooth', 0.15);
+  }
+
+  function calculateTable() {
+    errorDiv.textContent = '';
+    results.innerHTML = '';
+    tableTitle.textContent = '';
+
+    const value = numberInput.value.trim();
+    const number = parseInt(value);
+
+    // نفس فكرة int(input(...)) في الكود الأصلي: لازم يبقى رقم صحيح
+    if (value === '' || isNaN(number)) {
+      errorDiv.textContent = '⚠️ من فضلك اكتب رقم صحيح';
+      playErrorSound();
+      numberInput.classList.add('shake');
+      setTimeout(() => numberInput.classList.remove('shake'), 400);
+      return;
+    }
+
+    playClickSound();
+
+    tableTitle.textContent = `جدول الضرب لـ ${number}:`;
+
+    for (let i = 1; i <= 10; i++) {
+      const result = number * i;
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.style.animationDelay = (i * 0.08) + 's';
+      row.innerHTML = `<span>${number} × ${i}</span><span class="eq">= ${result}</span>`;
+      results.appendChild(row);
+
+      // نبعت الصوت بنفس توقيت ظهور كل سطر
+      setTimeout(() => playRowSound(i), i * 90);
+    }
+  }
+
+  goBtn.addEventListener('click', calculateTable);
+  numberInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') calculateTable();
+  });
+
+  // بعض المتصفحات بتمنع تشغيل الصوت قبل أول تفاعل من المستخدم
+  document.body.addEventListener('click', () => {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }, { once: true });
+</script>
+
+<style>
+  @keyframes shakeAnim {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-8px); }
+    40%, 80% { transform: translateX(8px); }
+  }
+  .shake { animation: shakeAnim 0.4s ease; border: 2px solid #fca5a5 !important; }
+</style>
+
+</body>
+</html>
